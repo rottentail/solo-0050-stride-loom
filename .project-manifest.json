@@ -132,6 +132,11 @@
       "id": "handoff",
       "path": "stride/web/handoff-panel.js",
       "responsibility": "显示谱系并和本地交接文件交互"
+    },
+    {
+      "id": "blocks",
+      "path": "stride/blocks.py",
+      "responsibility": "导出并逐块读取定长 16 位字动作交换流"
     }
   ],
   "workflows": [
@@ -334,6 +339,29 @@
         "document",
         "runner",
         "pack"
+      ]
+    },
+    {
+      "id": "blocks",
+      "name": "导出定长块交换流",
+      "entry": "GET blocks 和 blocks/tick；POST blocks / blocks/tick",
+      "success": "按拍所在块读出动作身份、来源帧、事件顺序、候选门与采用的输入",
+      "failure": "世界位移超出 16 位定点范围时导出带拍号定位",
+      "verification": "python3 -m stride walkthrough blocks",
+      "steps": [
+        "块定长 2048 字，含 CRC-16、名称字典、块基世界位置和流身份",
+        "跨块与从头读取共用事件身份、来源帧与消费序号",
+        "世界位置和单拍增量按固定步长量化，界限为半个步长"
+      ],
+      "module_ids": [
+        "blocks",
+        "pack",
+        "verify",
+        "runner",
+        "inputs",
+        "codec",
+        "problems",
+        "api"
       ]
     }
   ],

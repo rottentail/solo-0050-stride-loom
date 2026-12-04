@@ -26,15 +26,17 @@ export function delivery(action, state, load, replay, notify) {
     if (!state.revision) throw new Error('请先保存可交接的修订');
     const params = new URLSearchParams({revision:state.revision, scene:state.scene});
     const pack = await request('pack?' + params);
-    const url = URL.createObjectURL(new Blob([JSON.stringify(pack)], {type:'application/json'}));
+    const bytes = Uint8Array.from(atob(pack.content.blocks.base64), code => code.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], {type:'application/octet-stream'}));
     const link = document.createElement('a'); link.href = url;
-    link.download = `stride-${state.scene}-${state.revision.slice(0,10)}.json`;
+    link.download = `stride-${state.scene}-${state.revision.slice(0,10)}.blocks.bin`;
     link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-    notify('已生成指定修订的交接包');
+    notify('已生成交接包，并附可单独读取的定长块交换流');
   });
   byId('verify').onclick = action(async () => {
     const report = await request('verify', {pack:await selectedPack()});
-    notify(`复验通过 · ${report.ticks} 拍 · ${report.revision.slice(0,10)}`);
+    notify(`复验通过 · ${report.ticks} 拍 · ${report.blocks.blocks} 块 · `
+      + `量化误差 ≤ 1/${report.blocks.world_error.denominator} · ${report.revision.slice(0,10)}`);
   });
   byId('rehearse').onclick = action(async () => replay(await request('rehearse', {pack:await selectedPack()})));
   return history;

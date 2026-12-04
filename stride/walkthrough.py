@@ -1,10 +1,12 @@
 """对真实 HTTP 入口运行有界、隔离的生产走查。"""
 from copy import deepcopy
+from struct import unpack_from
 from tempfile import TemporaryDirectory
 from threading import Thread
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
+from .blocks import WORDS_PER_BLOCK, decode_base64
 from .codec import decode, digest, encode
 from .http import server
 
@@ -113,6 +115,7 @@ def verify(w):
     pack = w.pack()
     report = w.call('verify', dict(pack=pack))
     require(report['ticks'] == w.doc()['scenes'][0]['ticks'], '复验拍数异常')
+    require(report['blocks']['ticks'] == report['ticks'], '块交换流拍数不符')
     pack['content']['trace']['rows'][0]['world'] = 999
     w.call('verify', dict(pack=pack), 422)
     pack['sha256'] = digest(pack['content'])
@@ -130,8 +133,49 @@ def rehearse(w):
     return '重播与冻结轨迹一致，未知格式阻止重播'
 
 
+def blocks(w):
+    # 演示图中的 drum-loop 场景：快进两帧、负根增量、同帧同名 beat 事件、
+    # 以及在第 4 拍（块 1 首拍）发生的 drum_low 转场。
+    payload = w.call(f"blocks?revision={w.origin['revision']}&scene=drum-loop")
+    require(payload['format'] == 'stride-loom-blocks/1' and payload['blocks'] == 3, '交换块封装异常')
+    data = decode_base64(payload['base64'])
+    require(len(data) == payload['blocks'] * payload['bytes_per_block'], '交换流字节数不符')
+    header = unpack_from(f'<{WORDS_PER_BLOCK}H', data)
+    require(header[8] == WORDS_PER_BLOCK and header[9] == payload['scale'], '块字长或步长不符')
+
+    def tick(index, question):
+        answer = w.call(f"blocks/tick?revision={w.origin['revision']}&scene=drum-loop&tick={index}")
+        require(answer['block'][question] is not None, f'第 {index} 拍缺少{question}')
+        return answer
+
+    first = tick(0, 'adopted')
+    require(first['block']['adopted']['edge'] == 'rest_drum', '第零拍转场未采用')
+    middle = tick(5, 'events')
+    require(middle['block']['block']['index'] == 1 and middle['block']['frame'] == 1, '中间块定位异常')
+    require([event['identity'] for event in middle['block']['events']][:2] ==
+            [['crouch', 0, 'fold', 0]], '中间块事件身份不符')
+    same = tick(4, 'gates')
+    beat = [event['identity'] for event in same['block']['events']]
+    require(beat[:2] == [['drum', 0, 'beat', 0], ['drum', 0, 'beat', 1]], '同名事件序号丢失')
+    require(same['block']['adopted'] == dict(edge='drum_low', input=dict(
+        id=2, at=3, command='low', seq=2)), '门采用输入的证据不符')
+    require(same['block']['world_error']['denominator'] == 2 * payload['scale'], '量化界限未声明')
+    w.call(f"blocks/tick?revision={w.origin['revision']}&scene=drum-loop&tick=99", expected=422)
+    w.call('blocks?scene=missing', expected=404)
+
+    full = [tick(index, 'frame')['block'] for index in range(payload['ticks'])]
+    require(all(row['block']['stream_id'] == payload['stream_id'] for row in full), '跨块流身份不符')
+    for index in (4, 5, 6, 7):
+        again = tick(index, 'frame')['block']
+        require(again == full[index], f'第 {index} 拍跨块读取与从头读取不一致')
+        require(again['consumed_seq'] == full[index]['consumed_seq'], '消费顺序跨块不一致')
+    return ('第 4 拍同名 beat 序号 0/1，门采用 #2 输入；第 5 拍独立块读到 crouch 源帧 1；'
+            f'量化界限 1/{2 * payload["scale"]}')
+
+
 CHECKS = dict(load=load, validate=validate, preview=preview, variants=variants, compare=compare,
-              save=save, history=history, freeze=freeze, verify=verify, rehearse=rehearse)
+              save=save, history=history, freeze=freeze, verify=verify, rehearse=rehearse,
+              blocks=blocks)
 
 
 def walkthrough(which):

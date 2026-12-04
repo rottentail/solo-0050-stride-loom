@@ -49,6 +49,10 @@
     {
       "workflow_id": "rehearse",
       "command": "python3 -m stride walkthrough rehearse"
+    },
+    {
+      "workflow_id": "blocks",
+      "command": "python3 -m stride walkthrough blocks"
     }
   ]
 }

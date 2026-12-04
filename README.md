@@ -10,6 +10,15 @@
 
 从已保存的修订下载指定场景的交接包。另一个实例也可以校验和复播该文件。包封装图、场景和确定性轨迹，核对来自内容的一致性。工作台预期运行在用户本机或受信开发环境。
 
+## 定长块交换流
+
+交接包同时带一份供角色引擎直接消费的块交换流 `content.blocks`：块长固定为 2048 个 16 位字（4096 字节），每块容纳四拍，含 CRC-16、名称字典、块基世界位置与流身份。引擎只按 `tick // 4` 取块即可核对这一拍的动作身份、来源帧、事件顺序（同帧同名事件带序号）、候选门和胜者消费的输入，无需读取整条流或 JSON 轨迹。
+
+- `GET /stride/api/blocks?revision=…&scene=…` 返回 base64 流与摘要；`GET /stride/api/blocks/tick?revision=…&scene=…&tick=n` 只返回该拍所在块。
+- `POST /stride/api/blocks` 或 `blocks/tick` 接受与 `run` 相同的 `document`、`scene` 与 `tick`，便于用未保存的编辑试算。
+- 世界位置与单拍增量按块头声明的固定步长量化，误差上界为半个步长（回复中的 `world_error`）。导出时超出 ±32767 个最小步长会带有拍号的错误；`check_stream` 会逐拍复核跨块读取与从头预演一致。
+- 接入示例：`python3 examples/read_block.py --tick 4 --scene drum-loop` 从中间块读出足以判断门采用哪条输入的证据；加 `--pack pack.json` 可离线读取交接包内的流。
+
 ## 验证
 
-`python3 -m compileall -q stride` 检查 Python 模块。`python3 -m stride walkthrough all` 在临时目录和临时端口通过实际 HTTP 接口检查十条流程。任一检查失败则进程返回非零。输入、结果和退出状态都会显示在输出中。自动化测试留待后续，生产入口自检不会读取或更改默认工作目录。
+`python3 -m compileall -q stride` 检查 Python 模块。`python3 -m stride walkthrough all` 在临时目录和临时端口通过实际 HTTP 接口检查十一条流程，包括定长块交换流。任一检查失败则进程返回非零。输入、结果和退出状态都会显示在输出中。自动化测试留待后续，生产入口自检不会读取或更改默认工作目录。

@@ -1,11 +1,23 @@
 from . import FORMAT
+from . import blocks
 from .codec import digest
 from .document import read_document
 from .fields import mapping
-from .pack import find_scene
+from .pack import find_scene, block_payload
 from .problems import Problem
 from .revision import REVID
 from .runner import run
+
+
+def _check_blocks(content, doc, scene):
+    declared = mapping(content.get('blocks'), '交接块交换流')
+    if declared.get('format') != blocks.FORMAT:
+        raise Problem('不支持此交换流格式')
+    data = blocks.decode_base64(declared.get('base64'))
+    evidence = blocks.check_stream(data, run(doc, scene), scene)
+    if digest(declared) != digest(block_payload(doc, scene)):
+        raise Problem('交接块交换流无法由包内动作图重算')
+    return evidence
 
 
 def verify(raw):
@@ -26,4 +38,6 @@ def verify(raw):
     result = run(doc, scene)
     if digest(result) != digest(content.get('trace')):
         raise Problem('交接包轨迹无法复演')
-    return dict(revision=identity, document=doc, scene=scene, trace=result)
+    exchange = _check_blocks(content, doc, scene)
+    return dict(revision=identity, document=doc, scene=scene, trace=result,
+                blocks=exchange)

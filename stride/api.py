@@ -1,6 +1,7 @@
 from .compare import compare
 from .document import read_document
 from .fields import mapping
+from .lane import evaluate, freeze_lane_pack
 from .pack import find_scene, freeze
 from .problems import Problem
 from .runner import run
@@ -30,6 +31,10 @@ class API:
             return self.store.list()
         if path == 'pack':
             return freeze(self.store.get(query.get('revision', [None])[0]), query.get('scene', [None])[0])
+        if path == 'lane-pack':
+            return freeze_lane_pack(self.store.get(query.get('revision', [None])[0]),
+                                   query.get('scene', [None])[0],
+                                   query.get('plan', ['steady'])[0])
         raise Problem('未找到接口', 404)
 
     def post(self, path, payload):
@@ -38,6 +43,13 @@ class API:
             return dict(document=read_document(body.get('document')))
         if path == 'run':
             return run(*read_run(body))
+        if path == 'lane':
+            doc, scene = read_run(body)
+            return evaluate(doc, scene, lane=body.get('lane'), selection=body.get('selection'))
+        if path == 'lane-pack':
+            record = self.store.get(body.get('revision'))
+            return freeze_lane_pack(record, body.get('scene'), body.get('plan') or 'steady',
+                                    body.get('selection'))
         if path == 'compare':
             return compare(*read_run(body.get('left')), *read_run(body.get('right')))
         if path == 'save':
@@ -46,6 +58,10 @@ class API:
             result = verify(body.get('pack'))
             if path == 'rehearse':
                 return result
-            return dict(revision=result['revision'], scene=result['scene']['id'],
-                        ticks=len(result['trace']['rows']))
+            summary = dict(revision=result['revision'], scene=result['scene']['id'],
+                           ticks=len(result['trace']['rows']))
+            if result.get('lane'):
+                summary['lanePlan'] = result['lane']['report']['id']
+                summary['laneFeasible'] = result['lane']['report']['feasible']
+            return summary
         raise Problem('未找到接口', 404)

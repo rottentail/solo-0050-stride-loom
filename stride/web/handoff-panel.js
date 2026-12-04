@@ -34,7 +34,9 @@ export function delivery(action, state, load, replay, notify) {
   });
   byId('verify').onclick = action(async () => {
     const report = await request('verify', {pack:await selectedPack()});
-    notify(`复验通过 · ${report.ticks} 拍 · ${report.revision.slice(0,10)}`);
+    const lane = report.laneFeasible === undefined ? ''
+      : ` · 脚步选择${report.laneFeasible ? '全程可接受' : '含失败拍'}`;
+    notify(`复验通过 · ${report.ticks} 拍 · ${report.revision.slice(0,10)}${lane}`);
   });
   byId('rehearse').onclick = action(async () => replay(await request('rehearse', {pack:await selectedPack()})));
   return history;

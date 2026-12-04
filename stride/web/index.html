@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10171b">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d3631'/%3E%3Cpath d='M9 23 L16 8 L23 23' stroke='%23a4eed2' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='8' r='2.5' fill='%23ffc983'/%3E%3C/svg%3E">
   <title>折步台 · 动作状态机工作台</title>
   <link rel="stylesheet" href="/stride/static/shell.css">
   <link rel="stylesheet" href="/stride/static/studio.css">
@@ -14,6 +15,7 @@
     <div class="identity"><span class="brand-mark" aria-hidden="true"></span><div><h1>折步台</h1><span>动作状态机工作台</span></div></div>
     <nav aria-label="工作区视图">
       <button data-page="stage" aria-current="page">动作预演</button>
+      <button data-page="lane">过道试步</button>
       <button data-page="source">源资料</button>
       <button data-page="revisions">修订与交接</button>
     </nav>
@@ -49,6 +51,55 @@
         <div id="beats" tabindex="0" aria-label="所有预演拍点"></div>
         <div class="comparison" id="comparison" hidden><p id="difference"></p><button id="comparison-side" type="button">查看对照</button></div>
       </section>
+    </section>
+    <section id="lane" class="panel alternate lane-page" hidden>
+      <div class="section-heading lane-heading">
+        <div><h2>过道边界 · 替代脚步试选</h2><p>不修改源片段：候选跨步只在链连续且满足分段边界时生效；帧事件仍映射到原来的来源帧，失败定位到具体拍与候选。</p></div>
+        <div class="lane-heading-actions">
+          <label for="lane-scene">约束场景</label>
+          <select id="lane-scene" aria-label="带过道约束的场景"></select>
+          <button id="lane-run" class="primary">运行过道求值</button>
+        </div>
+      </div>
+      <div class="lane-grid">
+        <section class="lane-card">
+          <div class="lane-card-head">
+            <h3>约束根轨 · 落脚链 · 贪心 vs 全程</h3>
+            <div class="plan-tabs" role="group" aria-label="选择走法">
+              <button type="button" data-lane-plan="greedy">贪心走法</button>
+              <button type="button" data-lane-plan="steady" class="active">全程可接受</button>
+              <button type="button" data-lane-plan="custom" hidden>自定义</button>
+            </div>
+          </div>
+          <canvas id="lane-canvas" aria-label="过道分段、目标标记以及各走法的根轨与落脚点"></canvas>
+          <div class="legend lane-legend"><span><i class="dot mint"></i>可行走法</span><span><i class="dot" style="background:#ffaba3"></i>失败/拒绝</span><span><i class="dot sand"></i>目标拍标记</span></div>
+          <div id="lane-plan-summary"></div>
+          <div id="lane-failures" class="lane-failures" aria-live="polite"></div>
+        </section>
+        <section class="lane-card">
+          <div class="lane-card-head"><h3>普通预演并排检查</h3><span class="mono" id="lane-base-tag">待求值</span></div>
+          <canvas id="lane-base-canvas" aria-label="同一场景普通预演的角色骨架与根路径"></canvas>
+          <div class="transport lane-transport">
+            <button id="lane-base-play" aria-label="播放普通预演">播放</button>
+            <button id="lane-base-prev" aria-label="上一拍">←</button>
+            <button id="lane-base-next" aria-label="下一拍">→</button>
+            <input id="lane-base-playhead" type="range" min="0" max="0" value="0" aria-label="普通预演拍点">
+            <output id="lane-base-beat">00 / 00</output>
+          </div>
+        </section>
+      </div>
+      <section class="lane-table-card">
+        <div class="lane-card-head"><h3>逐拍候选判定</h3><span id="lane-table-hint" class="subtle"></span></div>
+        <div id="lane-beat-table" class="beat-table-scroll"></div>
+      </section>
+      <div class="lane-handoff">
+        <button id="lane-freeze" class="primary">冻结当前选择为可复演交接包</button>
+        <span class="lane-handoff-note">包基于已保存修订与其中的场景；可在「修订与交接」页校验、重播。</span>
+        <label class="lane-upload-label" for="lane-upload">打开脚步包</label>
+        <input type="file" id="lane-upload" accept="application/json,.json">
+        <button id="lane-verify-pack">校验脚步包</button>
+        <button id="lane-replay-pack">校验并重播</button>
+      </div>
     </section>
     <section id="source" class="panel alternate" hidden>
       <div class="section-heading"><div><h2>源资料</h2><p>直接编辑根轨、姿态与动作边，预检后返回预演。</p></div><button id="validate" class="primary">预检并应用</button></div>

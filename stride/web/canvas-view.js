@@ -1,7 +1,7 @@
 import {byId} from './transport.js';
 
-export function makeViewport() {
-  const canvas = byId('picture');
+export function makeViewport(canvasId = 'picture') {
+  const canvas = byId(canvasId);
   const ctx = canvas.getContext('2d');
   let data = null;
   function draw() {

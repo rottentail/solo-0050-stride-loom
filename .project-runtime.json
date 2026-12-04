@@ -27,6 +27,10 @@
       "command": "python3 -m stride walkthrough variants"
     },
     {
+      "workflow_id": "lane",
+      "command": "python3 -m stride walkthrough lane"
+    },
+    {
       "workflow_id": "compare",
       "command": "python3 -m stride walkthrough compare"
     },

@@ -529,6 +529,98 @@
       ],
       "mirror": true,
       "speed": 2
+    },
+    {
+      "id": "narrow-lane",
+      "label": "窄过道试步",
+      "ticks": 10,
+      "inputs": [
+        {
+          "at": 0,
+          "command": "stride"
+        }
+      ],
+      "mirror": true,
+      "speed": 2,
+      "lane": {
+        "id": "aisle-narrow",
+        "label": "潮灯窄过道",
+        "clip": "walk",
+        "startWorld": 0,
+        "startFoot": 0,
+        "bounds": {
+          "low": -68,
+          "high": 6
+        },
+        "segments": [
+          {
+            "id": "entry",
+            "label": "入口段",
+            "from": 0,
+            "to": -12,
+            "maxStride": 12
+          },
+          {
+            "id": "narrow",
+            "label": "窄段",
+            "from": -13,
+            "to": -36,
+            "maxStride": 5
+          },
+          {
+            "id": "hall",
+            "label": "宽厅段",
+            "from": -37,
+            "to": -66,
+            "maxStride": 14
+          }
+        ],
+        "goal": {
+          "at": -58,
+          "beat": 7,
+          "rule": "exact",
+          "label": "交接标记"
+        },
+        "candidates": [
+          {
+            "id": "tight",
+            "label": "碎步 · 3",
+            "stride": 3
+          },
+          {
+            "id": "short",
+            "label": "小跨 · 5",
+            "stride": 5
+          },
+          {
+            "id": "plain",
+            "label": "常跨 · 8",
+            "stride": 8
+          },
+          {
+            "id": "reach",
+            "label": "大跨 · 12",
+            "stride": 12
+          },
+          {
+            "id": "source",
+            "label": "源片段步",
+            "source": true
+          }
+        ],
+        "plans": [
+          {
+            "id": "greedy",
+            "label": "贪心先冲 · 前几拍可行，收尾踩空",
+            "strategy": "greedy"
+          },
+          {
+            "id": "steady",
+            "label": "稳妥全程 · 全局可达的替代步",
+            "strategy": "complete"
+          }
+        ]
+      }
     }
   ]
 }

@@ -130,8 +130,65 @@ def rehearse(w):
     return '重播与冻结轨迹一致，未知格式阻止重播'
 
 
+def lane(w):
+    doc = w.doc()
+    lane_scene = next(scene for scene in doc['scenes'] if scene.get('lane'))
+    key = lane_scene['id']
+    answer = w.call('lane', dict(document=doc, scene=key))
+    base = w.call('run', dict(document=doc, scene=key))
+    require(answer['base'] == base, '过道求值的基础预演与 run 轨迹不一致')
+    for item in answer['source']:
+        row = base['rows'][item['tick']]
+        require(item['crossed'] == row['crossed'] and item['events'] == row['events']
+                and item['frame'] == row['frame'], f'第 {item["tick"]} 拍事件未映射回原来源帧')
+    plans = {plan['id']: plan for plan in answer['plans']}
+    greedy, steady = plans['greedy'], plans['steady']
+    require(not greedy['feasible'], '贪心走法不应被判为全程可接受')
+    goal_failure = next(failure for failure in greedy['failures'] if failure['code'] == 'goal-miss')
+    require((goal_failure['beat'], goal_failure['tick'], goal_failure['candidate']) == (7, 8, 'reach'),
+            f'贪心收尾失败未定位到第 8 拍候选 reach：{goal_failure}')
+    require(goal_failure['repairCandidates'] == ['plain', 'source'], '目标拍应给出可修复候选')
+    require(steady['feasible'] and steady['goal']['met'] and steady['goal']['actual'] == -58,
+            '全局解应在目标拍踩上指定位置 -58')
+    require(steady['selection'][0] == 'reach' and steady['selection'][7] == 'plain',
+            f'规范解选择异常：{steady["selection"]}')
+    rejected = next(option for option in greedy['beats'][1]['options']
+                    if option['candidate'] == 'reach')
+    require(rejected['verdict'] == 'rejected'
+            and any(reason['code'] == 'lane-cap' and reason.get('segment') == 'narrow'
+                    for reason in rejected['reasons']), '窄段中的大跨应被 lane-cap 拒绝并曝光')
+    bad_selection = steady['selection'].copy()
+    bad_selection[2] = 'ghost'
+    custom = w.call('lane', dict(document=doc, scene=key, selection=bad_selection))
+    custom_plan = next(plan for plan in custom['plans'] if plan['id'] == 'custom')
+    unknown = next(failure for failure in custom_plan['failures']
+                   if failure['code'] == 'unknown-candidate')
+    require((unknown['beat'], unknown['candidate']) == (2, 'ghost'), '未知候选未定位到具体拍')
+    w.call('lane', dict(document=doc, scene=key, selection=steady['selection'][:-1]), 422)
+    w.call('lane', dict(document=doc, scene='dock-pass'), 422)
+    pack = w.call(f"lane-pack?revision={w.origin['revision']}&scene={key}&plan=steady")
+    require(digest(pack['content']) == pack['sha256'], '脚步交接包摘要无效')
+    reheard = w.call('rehearse', dict(pack=pack))
+    require(reheard['lane']['report']['selection'] == steady['selection'], '脚步包重播选择不一致')
+    summary = w.call('verify', dict(pack=pack))
+    require(summary.get('laneFeasible') is True, '脚步包复验摘要缺少可行性结论')
+    greedy_pack = w.call(f"lane-pack?revision={w.origin['revision']}&scene={key}&plan=greedy")
+    greedy_replay = w.call('rehearse', dict(pack=greedy_pack))
+    greedy_report = greedy_replay['lane']['report']
+    require(greedy_report['feasible'] is False
+            and any(failure['code'] == 'goal-miss' for failure in greedy_report['failures']),
+            '贪心脚步包必须复演出同一收尾失败')
+    pack['content']['lane_pick']['report']['beats'][0]['world'] = 123
+    pack['sha256'] = digest(pack['content'])
+    tampered = w.call('verify', dict(pack=pack), 422)
+    require('无法复演' in tampered['error'], '篡改脚步选择未被复验识别')
+    w.call(f"lane-pack?revision={w.origin['revision']}&scene={key}&plan=nope", expected=404)
+    w.call(f"lane-pack?revision={w.origin['revision']}&scene=missing&plan=steady", expected=404)
+    return f'{key}：贪心第 8 拍 reach 踩空 -62，规范解第 8 拍 plain 踩上 -58；选择包可复演'
+
+
 CHECKS = dict(load=load, validate=validate, preview=preview, variants=variants, compare=compare,
-              save=save, history=history, freeze=freeze, verify=verify, rehearse=rehearse)
+              save=save, history=history, freeze=freeze, verify=verify, rehearse=rehearse, lane=lane)
 
 
 def walkthrough(which):

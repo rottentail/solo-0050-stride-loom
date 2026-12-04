@@ -26,4 +26,9 @@ def verify(raw):
     result = run(doc, scene)
     if digest(result) != digest(content.get('trace')):
         raise Problem('交接包轨迹无法复演')
-    return dict(revision=identity, document=doc, scene=scene, trace=result)
+    lane_report = None
+    lane_pick = content.get('lane_pick')
+    if lane_pick is not None:
+        from .lane import verify_lane_pick
+        lane_report = verify_lane_pick(doc, scene, lane_pick)
+    return dict(revision=identity, document=doc, scene=scene, trace=result, lane=lane_report)

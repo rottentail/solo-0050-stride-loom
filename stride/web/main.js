@@ -4,10 +4,12 @@ import {makeViewport} from './canvas-view.js';
 import {inspect} from './inspect.js';
 import {createTimeline} from './timeline.js';
 import {delivery} from './handoff-panel.js';
+import {createLaneView} from './lane-view.js';
 
 const state = {head:null, revision:null, doc:null, scene:null, page:'stage'};
 const nav = [...document.querySelectorAll('[data-page]')];
 const viewport = makeViewport();
+const laneView = createLaneView();
 let labels = new Map();
 let comparison = null, comparisonSide = false;
 const timeline = createTimeline((rows, tick) => { viewport(rows, tick); inspect(rows[tick], labels); });
@@ -70,7 +72,13 @@ function show(trace, compared = null) {
 async function preview() { show(await request('run', edited())); }
 const history = delivery(action, state, load, async report => {
   load(report, report.scene.id);
-  page('stage'); show(report.trace); notify('通过复验，正在显示包内轨迹');
+  if (report.lane) {
+    page('lane');
+    laneView.showRehearsed(report, state);
+    notify('通过复验，正在显示包内脚步选择与普通预演');
+  } else {
+    page('stage'); show(report.trace); notify('通过复验，正在显示包内轨迹');
+  }
 }, notify);
 for (const button of nav) button.onclick = action(async () => {
   const target = button.dataset.page;
@@ -79,6 +87,7 @@ for (const button of nav) button.onclick = action(async () => {
   }
   if (target === 'revisions') await history();
   page(target);
+  if (target === 'lane') await laneView.activate(state);
 });
 byId('scene').onchange = action(async () => {
   state.scene = byId('scene').value;

@@ -132,6 +132,16 @@
       "id": "handoff",
       "path": "stride/web/handoff-panel.js",
       "responsibility": "显示谱系并和本地交接文件交互"
+    },
+    {
+      "id": "lane",
+      "path": "stride/lane.py",
+      "responsibility": "过道边界约束的根轨求值、逐拍候选判定、贪心与全局选步、脚步选择冻结与复验"
+    },
+    {
+      "id": "lane-studio",
+      "path": "stride/web/lane-view.js",
+      "responsibility": "过道试步并排视图、贪心与全程方案对照、逐拍候选替换和脚步包交互"
     }
   ],
   "workflows": [
@@ -217,6 +227,30 @@
         "motion",
         "pose",
         "runner"
+      ]
+    },
+    {
+      "id": "lane",
+      "name": "过道约束试步",
+      "entry": "POST lane 和 GET|POST lane-pack",
+      "success": "返回逐拍候选判定、贪心与全局方案，贪心收尾失败定位到拍与候选，规范解踩上目标",
+      "failure": "无 lane 场景或选择拍数不符返回 422，未知方案或场景返回 404，篡改选择包复验失败",
+      "verification": "python3 -m stride walkthrough lane",
+      "steps": [
+        "约束场景以内置踏行镜像快进对齐来源帧，事件仍映射原来源帧",
+        "候选必须通过链连续、过道边界与分段跨步上限才生效，失败曝光到具体拍和候选",
+        "比较前几拍可行但目标拍失准的贪心走法与全程可接受的规范解",
+        "冻结的脚步选择包可独立复验并重播同一选择判定"
+      ],
+      "module_ids": [
+        "lane",
+        "api",
+        "runner",
+        "scenes",
+        "verify",
+        "pack",
+        "codec",
+        "lane-studio"
       ]
     },
     {

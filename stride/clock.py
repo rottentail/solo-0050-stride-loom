@@ -7,8 +7,8 @@ class Cursor:
     frame: int = 0
     age: int = 0
 
-    def enter(self, target):
-        self.clip, self.frame, self.age = target, 0, 0
+    def enter(self, target, frame=0):
+        self.clip, self.frame, self.age = target, frame, 0
 
     def advance(self, clip, speed):
         """返回本拍实际穿越帧和展示帧。尾停留时不重复发出根位移和事件。"""

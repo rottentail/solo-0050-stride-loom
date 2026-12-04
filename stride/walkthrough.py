@@ -74,6 +74,38 @@ def variants(w):
     return '首个行走拍穿越源帧 0、1，根位移 −10'
 
 
+def footfall(w):
+    doc = w.doc()
+    trace = w.call('run', dict(document=doc, scene='footfall-pace'))
+    rows = trace['rows']
+    cut = [(r['tick'], r['edge'], r['crossed'], r['syncs'], r['entry'])
+           for r in rows if r['edge'] in ('walk_pace_sync', 'quick_stride_sync')]
+    # 两次连续切入：踏行→疾步→踏行，均落在同名落脚点 footfall
+    require([item[1] for item in cut] == ['walk_pace_sync', 'quick_stride_sync'],
+            f'同步转场顺序异常 {cut}')
+    first, second = cut
+    # 第一拍穿过两个同名同步点（循环边界两侧），展示帧 0 不在首个同步点 4
+    require(first[2] == [4, 0] and first[3] == [
+        {'at': 4, 'tag': 'footfall'}, {'at': 0, 'tag': 'footfall'}],
+        f'踏行末拍应穿过边界两侧的同名落脚点 {first}')
+    require(first[4] == {'frame': 3, 'sync': 'footfall', 'ordinal': 1},
+            f'应按首个穿越点映射到疾步边界落脚点 {first[4]}')
+    # 进入相位与目标首拍真正发出的事件、根增量一致：目标首拍从源帧 3 开始
+    target_first = rows[first[0] + 1]
+    require(target_first['clip'] == 'quick' and target_first['crossed'] == [3, 0]
+            and target_first['syncs'] == [{'at': 3, 'tag': 'footfall'}],
+            f'疾步首拍未从匹配相位推进 {target_first}')
+    require(second[4] == {'frame': 0, 'sync': 'footfall', 'ordinal': 0},
+            f'回合踏行应匹配序号零的落脚点 {second[4]}')
+    # 两次切入后脚相序号回到同一相位（1 再回 0），世界位置单调连续
+    worlds = [r['world'] for r in rows]
+    require(worlds == sorted(worlds), '同步转场后世界位置出现回退')
+    bad = w.doc()
+    bad['edges'][0]['sync'] = 'missing'
+    w.call('validate', dict(document=bad), 422)
+    return '两次切入脚相 1→0、世界位置连续，未知同步标记被拒绝'
+
+
 def compare(w):
     left = dict(document=w.doc(), scene='dock-pass')
     right = dict(document=w.doc(), scene=w.scene(inputs=[]))
@@ -130,8 +162,9 @@ def rehearse(w):
     return '重播与冻结轨迹一致，未知格式阻止重播'
 
 
-CHECKS = dict(load=load, validate=validate, preview=preview, variants=variants, compare=compare,
-              save=save, history=history, freeze=freeze, verify=verify, rehearse=rehearse)
+CHECKS = dict(load=load, validate=validate, preview=preview, variants=variants, footfall=footfall,
+              compare=compare, save=save, history=history, freeze=freeze, verify=verify,
+              rehearse=rehearse)
 
 
 def walkthrough(which):

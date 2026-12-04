@@ -64,7 +64,7 @@ function show(trace, compared = null) {
   byId('comparison').hidden = !compared;
   byId('comparison-side').textContent = '查看对照';
   const first = compared?.first;
-  const fields = {clip:'动作',frame:'源帧',crossed:'穿越帧',world:'根位置',edge:'转场',target:'目标动作',events:'事件',pose:'姿态',consumed:'消费',length:'轨迹长度'};
+  const fields = {clip:'动作',frame:'源帧',crossed:'穿越帧',world:'根位置',edge:'转场',target:'目标动作',events:'事件',syncs:'同步标记',pose:'姿态',consumed:'消费',length:'轨迹长度'};
   byId('difference').textContent = first ? `首个差异位于第 ${first.tick} 拍 · ${first.fields.map(key => fields[key]).join('、')}` : '两条轨迹的可见结果一致';
 }
 async function preview() { show(await request('run', edited())); }

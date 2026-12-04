@@ -12,9 +12,16 @@ export function inspect(row, names) {
   const title = names.get(row.clip) ?? row.clip;
   byId('pose-tag').textContent = `${title} · 源帧 ${row.frame}`;
   byId('world').textContent = `根位置 ${row.world}（${row.delta >= 0 ? '+' : ''}${row.delta}）`;
-  byId('facts').replaceChildren(fact('来源动作', title), fact('穿越源帧', row.crossed.join('、') || '尾端停留'),
-    fact('动作内拍数', row.age), fact('下一动作', names.get(row.target) ?? '保持'));
+  const facts = [fact('来源动作', title), fact('穿越源帧', row.crossed.join('、') || '尾端停留'),
+    fact('动作内拍数', row.age), fact('下一动作', names.get(row.target) ?? '保持')];
+  if (row.entry) {
+    facts.push(fact('进入相位', row.entry.sync
+      ? `同步 ${row.entry.sync}#${row.entry.ordinal} · 目标源帧 ${row.entry.frame}`
+      : `首帧 · 源帧 ${row.entry.frame}`));
+  }
+  byId('facts').replaceChildren(...facts);
   chips('marks', row.events.map(event => `${event.at} · ${event.tag}`), 'event');
+  chips('syncs', (row.syncs ?? []).map(event => `${event.at} · ${event.tag}`), 'sync');
   chips('pending', row.pending.map(press => `#${press.id} ${press.command}`));
   byId('gates').replaceChildren(...(row.gates.length ? row.gates.map(gate => {
     const line = text('div', `${gateStates[gate.verdict]} · ${gate.id}`, `gate ${gate.verdict}`);

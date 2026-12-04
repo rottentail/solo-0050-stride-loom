@@ -47,6 +47,7 @@ export function createTimeline(paint) {
       const node = text('button', clock(row.tick), 'beat-cell');
       node.append(text('span', names.get(row.clip) ?? row.clip));
       if (row.events.length) node.dataset.event = '';
+      if (row.syncs && row.syncs.length) node.dataset.sync = '';
       if (row.edge) node.dataset.edge = '';
       node.onclick = () => { pause(); seek(row.tick); };
       return node;

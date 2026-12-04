@@ -204,6 +204,16 @@
             6
           ]
         }
+      ],
+      "syncs": [
+        {
+          "at": 4,
+          "tag": "footfall"
+        },
+        {
+          "at": 0,
+          "tag": "footfall"
+        }
       ]
     },
     {
@@ -279,6 +289,10 @@
         {
           "at": 3,
           "tag": "lift"
+        },
+        {
+          "at": 0,
+          "tag": "push"
         }
       ],
       "keys": [
@@ -311,6 +325,16 @@
             -24,
             6
           ]
+        }
+      ],
+      "syncs": [
+        {
+          "at": 3,
+          "tag": "footfall"
+        },
+        {
+          "at": 1,
+          "tag": "footfall"
         }
       ]
     },
@@ -436,6 +460,26 @@
       "age": 1,
       "priority": 20,
       "mark": null
+    },
+    {
+      "id": "walk_pace_sync",
+      "source": "walk",
+      "target": "quick",
+      "command": "pace",
+      "mark": null,
+      "sync": "footfall",
+      "age": 1,
+      "priority": 5
+    },
+    {
+      "id": "quick_stride_sync",
+      "source": "quick",
+      "target": "walk",
+      "command": "stride",
+      "mark": null,
+      "sync": "footfall",
+      "age": 1,
+      "priority": 5
     }
   ],
   "scenes": [
@@ -528,6 +572,27 @@
         }
       ],
       "mirror": true,
+      "speed": 2
+    },
+    {
+      "id": "footfall-pace",
+      "label": "落脚合拍",
+      "ticks": 12,
+      "inputs": [
+        {
+          "at": 0,
+          "command": "stride"
+        },
+        {
+          "at": 3,
+          "command": "pace"
+        },
+        {
+          "at": 7,
+          "command": "stride"
+        }
+      ],
+      "mirror": false,
       "speed": 2
     }
   ]

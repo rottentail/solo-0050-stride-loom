@@ -1,6 +1,9 @@
 from .runner import run
 
-OBSERVABLE = ('clip', 'frame', 'crossed', 'world', 'edge', 'target', 'events', 'pose', 'consumed')
+# entry 是转场拍上的相位说明，其可见效果已体现在目标首拍的 frame/crossed，
+# 故不纳入可见差异比较；syncs 作为可观测的同步事件保留。
+OBSERVABLE = ('clip', 'frame', 'crossed', 'world', 'edge', 'target', 'events', 'pose', 'consumed',
+              'syncs')
 
 
 def compare(left_doc, left_scene, right_doc, right_scene):
